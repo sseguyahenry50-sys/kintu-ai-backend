@@ -723,6 +723,147 @@ def get_generated_image(image_id):
 def request_too_large(error):
     return json_error("Image is too large. Try a smaller photo.", 413)
 
+# ==========================================
+# LOCATIONS - FREE, NO KEY NEEDED
+# Uses OpenStreetMap - Nominatim + Overpass
+# ==========================================
+
+# Buganda places Kintu knows even without GPS
+BUGANDA_PLACES = {
+    "lubiri": {"name": "Lubiri e Mengo", "area": "Mengo, Kampala", "about": "The main palace of the Kabaka of Buganda."},
+    "bulange": {"name": "Bulange", "area": "Mengo, Kampala", "about": "Seat of the Buganda Parliament (Lukiiko)."},
+    "kasubi": {"name": "Amasiro e Kasubi", "area": "Kasubi, Kampala", "about": "Royal tombs of Buganda kings, 【entity-UNESCO¦canonical_name=UNESCO】 site."},
+    "wamala": {"name": "Amasiro e Wamala", "area": "Wamala, Wakiso", "about": "Royal tombs, burial place of Kabaka Suuna II."},
+    "buddo": {"name": "Naggalabi e Buddo", "area": "Buddo, Wakiso", "about": "Where Kabakas are crowned."},
+    "banda": {"name": "Banda Palace", "area": "Banda, Kampala", "about": "Historical palace of Buganda."},
+    "kabaka lake": {"name": "Kabaka's Lake", "area": "Ndeeba, Kampala", "about": "Man-made lake dug on orders of Kabaka Mwanga II."},
+    "ndere": {"name": "Ndere Cultural Centre", "area": "Ntinda, Kampala", "about": "Cultural dances, food and storytelling."},
+}
+
+@app.route("/place", methods=["GET", "POST"])
+def place_info():
+    """Answer: Where is Lubiri? / Tell me about Kasubi"""
+    q = (request.args.get("q", "") or "").lower().strip()
+    data = request.get_json(silent=True)
+    if not q and isinstance(data, dict):
+        q = str(data.get("query", "") or data.get("q", "") or "").lower().strip()
+    if not q:
+        return json_error("Send ?q=Lubiri", 400)
+
+    # 1. Check our Buganda list first - fast and always works
+    for key, place in BUGANDA_PLACES.items():
+        if key in q or q in key:
+            return jsonify({"success": True, "source": "kintu-buganda", "place": place}), 200
+
+    # 2. If not Buganda, search OpenStreetMap (free)
+    try:
+        resp = requests.get(
+            "https://nominatim.openstreetmap.org/search",
+            params={"q": q + ", Uganda", "format": "json", "limit": 5, "addressdetails": 1},
+            headers={"User-Agent": "KintuAI/1.0"},
+            timeout=(10, 30)
+        )
+        results = []
+        for r in resp.json():
+            results.append({
+                "name": r.get("display_name", ""),
+                "latitude": r.get("lat"),
+                "longitude": r.get("lon"),
+                "type": r.get("type", "")
+            })
+        return jsonify({"success": True, "source": "openstreetmap", "places": results}), 200
+    except requests.RequestException:
+        return json_error("Could not search places.", 502)
+
+@app.route("/nearby", methods=["GET", "POST"])
+def nearby():
+    """
+    FlutterFlow sends: {"latitude": 0.3476, "longitude": 32.5825, "type": "hospital"}
+    type can be: hospital, pharmacy, school, market, restaurant, fuel, police, church, mosque, bank, atm
+    """
+    data = request.get_json(silent=True) or {}
+    # Also allow ?lat= & ?lon= & ?type=
+    lat = data.get("latitude") or request.args.get("lat")
+    lon = data.get("longitude") or request.args.get("lon")
+    place_type = (data.get("type") or request.args.get("type") or "hospital").lower()
+
+    if lat is None or lon is None:
+        return json_error("Send latitude and longitude. Example: ?lat=0.3476&lon=32.5825&type=hospital", 400)
+
+    # Map simple words to OpenStreetMap tags
+    tag_map = {
+        "hospital": '["amenity"="hospital"]',
+        "pharmacy": '["amenity"="pharmacy"]',
+        "school": '["amenity"="school"]',
+        "market": '["amenity"="marketplace"]',
+        "restaurant": '["amenity"="restaurant"]',
+        "fuel": '["amenity"="fuel"]',
+        "police": '["amenity"="police"]',
+        "church": '["amenity"="place_of_worship"]["religion"="christian"]',
+        "mosque": '["amenity"="place_of_worship"]["religion"="muslim"]',
+        "bank": '["amenity"="bank"]',
+        "atm": '["amenity"="atm"]',
+    }
+    tag = tag_map.get(place_type, '["amenity"="hospital"]')
+
+    # Overpass query: within 5km
+    query = f"""
+    [out:json][timeout:25];
+    node(around:5000,{lat},{lon}){tag};
+    out 10;
+    """
+    try:
+        resp = requests.post(
+            "https://overpass-api.de/api/interpreter",
+            data={"data": query},
+            timeout=(10, 30)
+        )
+        if not resp.ok:
+            return json_error("Could not fetch nearby places.", 502)
+        places = []
+        for el in resp.json().get("elements", [])[:10]:
+            tags = el.get("tags", {})
+            places.append({
+                "name": tags.get("name", "Unnamed " + place_type),
+                "latitude": el.get("lat"),
+                "longitude": el.get("lon"),
+                "address": tags.get("addr:full", ""),
+                "phone": tags.get("phone", ""),
+                "google_maps": f"https://www.google.com/maps?q={el.get('lat')},{el.get('lon')}"
+            })
+        return jsonify({"success": True, "type": place_type, "count": len(places), "places": places}), 200
+    except requests.RequestException:
+        return json_error("Could not connect to map service.", 502)
+
+@app.route("/geocode", methods=["GET", "POST"])
+def geocode():
+    """Turn 'Kampala Road' into latitude/longitude"""
+    q = request.args.get("q", "")
+    data = request.get_json(silent=True)
+    if not q and isinstance(data, dict):
+        q = data.get("query", "") or data.get("q", "") or ""
+    if not q:
+        return json_error("Send ?q=Kampala Road", 400)
+    try:
+        resp = requests.get(
+            "https://nominatim.openstreetmap.org/search",
+            params={"q": q, "format": "json", "limit": 1},
+            headers={"User-Agent": "KintuAI/1.0"},
+            timeout=(10, 30)
+        )
+        items = resp.json()
+        if not items:
+            return json_error("Place not found.", 404)
+        return jsonify({
+            "success": True,
+            "name": items[0].get("display_name"),
+            "latitude": items[0].get("lat"),
+            "longitude": items[0].get("lon"),
+            "google_maps": f"https://www.google.com/maps?q={items[0].get('lat')},{items[0].get('lon')}"
+        }), 200
+    except requests.RequestException:
+        return json_error("Could not connect to map service.", 502)
+        
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port)
