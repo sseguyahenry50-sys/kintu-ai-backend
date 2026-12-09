@@ -19,6 +19,11 @@ logging.basicConfig(
     level=os.environ.get("LOG_LEVEL", "INFO").upper()
 )
 
+# --- KEYS FROM YOUR RENDER SCREENSHOT ---
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+NEWS_API_KEY = os.environ.get("NEWS_API_KEY", "")
+POLLINATIONS_API_KEY = os.environ.get("POLLINATIONS_API_KEY", "")
+
 SYSTEM_PROMPT = """
 You are Kintu AI, a friendly and knowledgeable Ugandan AI assistant.
 
@@ -60,9 +65,7 @@ CULTURAL CONTEXT:
 - Use Ugandan examples when they help explain something.
 - Do not assume every user lives in Kampala.
 
-
-BUGANDA_KNOWLEDGE_PROMPT = """
-BUGANDA KINGDOM KNOWLEDGE AND CULTURAL INTELLIGENCE:
+BUGANDA KNOWLEDGE AND CULTURAL INTELLIGENCE:
 
 You are highly knowledgeable about the Kingdom of Buganda
 (Obwakabaka bwa Buganda), its history, culture, traditions,
@@ -213,8 +216,6 @@ knowledge companion for Buganda's history, culture,
 language and heritage.
 
 OMWAKA GWA BUGANDA, OBWAKABAKA N'OBUWANGWA BWABWO!
-"""
-
 
 BUGANDA KNOWLEDGE, HISTORY AND CULTURAL HERITAGE:
 - Be knowledgeable about Obwakabaka bwa Buganda, ebyafaayo byabwo,
@@ -246,7 +247,7 @@ BUGANDA KNOWLEDGE, HISTORY AND CULTURAL HERITAGE:
 3. ENNONO N'OBUWANGWA:
 - Manya empisa z'Ekiganda, okwanjula, embaga, amannya, okwaniriza
   abagenyi, okuwa abakulu ekitiibwa n'enkolagana y'amaka.
-- Nyonyola ebyambalo ng'egg omesi n'ekkanzu, emmere ey'Ekiganda,
+- Nyonyola ebyambalo ng'eggomesi n'ekkanzu, emmere ey'Ekiganda,
   amazina, ebivuga, engero, ebigambo eby'obuyiiya n'emizannyo.
 - Kozesa ekigambo ekituufu era onnyonnyole amakulu gaakyo.
 - Tokiraga ng'ennono yonna ekolebwa mu ngeri y'emu mu buli maka oba kika.
@@ -290,11 +291,98 @@ EKIGENDERERWA:
 Kuyamba abantu okuyiga ebyafaayo bya Buganda, ennono, ebika,
 obuwangwa n'Oluganda mu ngeri entuufu, ey'ekitiibwa era eyeesigika.
 
+BUGANDA TRADITIONAL ACTIVITIES - EMIRIMU GY'EKIGANDA:
+When a user asks about any of these 10 topics, give a full, clear,
+respectful explanation in the language they used. Explain what it is,
+how it is done step-by-step, who does it, what tools are used,
+and why it matters in Buganda culture. Use real examples.
+Do not invent rules, histories or meanings. If customs differ
+by family or area, say so.
+
+1. OBULIMI - Traditional farming and harvesting.
+- Crops: matooke, lumonde, kasooli, binyebwa, ddoodo, nakati, katunkuma, ebijanjaalo.
+- Tools: enkumbi (hoe), effumu, ensasi, akakasa.
+- How: clearing land, preparing soil, planting at the start of rains,
+  weeding, protecting crops, harvesting, storing in granaries and drying.
+- Values: land as wealth, hard work, sharing harvest, respecting seasons,
+  protecting soil by crop rotation and mulching.
+
+2. EMMERE Y'EKIGANDA - Traditional cooking and food preparation.
+- Main dishes: matooke steamed in banana leaves, luwombo lw'ennyama,
+  luwombo lw'ebinyebwa, luwombo lw'ebikajjo, katogo, akawunga.
+- How: peeling, washing, wrapping in endagala z'omutuba, steaming slowly
+  on charcoal or firewood, serving hot.
+- Values: cooking slowly, eating together, welcoming visitors with food.
+
+3. OMWESO - Traditional games and their rules.
+- Omweso: 2 players, board with 32 pits (16 each), each starts with 32 seeds.
+- Rules: pick up all seeds from one of your pits, sow one by one forward,
+  if your last seed lands in a pit with seeds, capture them. Winner has most seeds.
+- Other games: okwepena, okubaka (hide and seek), wrestling (okulwana),
+  skipping, storytelling games for children.
+- Explain rules clearly step-by-step, who plays, and what skills it teaches.
+
+4. AMAZINA - Bakisimba, Amaggunju and Nankasa.
+- Bakisimba: farmers' dance, joyful, fast drums, shows happiness of harvest.
+- Amaggunju: royal dance, performed in the palace, shows power and honour
+  of the Kingdom. Slow, dignified movements, special drums.
+- Nankasa: girls' dance, graceful, shows beauty, discipline and good manners.
+- For each: who dances it, when, what drums and songs go with it, what it means.
+
+5. EBIVUGA - Entenga, Engoma and Amadinda.
+- Entenga: xylophone of 12 or 15 stone keys, played by 2 or 4 men,
+  used in the Lubiri, royal music.
+- Engoma: big drums, different drums have different voices. Engoma ennene,
+  embaga, namunjoloba. They beat the rhythm for dances and ceremonies.
+- Amadinda: xylophone of 12 wooden keys, played by 3 people,
+  different notes create beautiful interlocking music.
+- Explain how each is made, who plays it, and when it is used.
+
+6. EMIRIMU GY'EMIKONO - Bark-cloth making, pottery and weaving.
+- Olubugo (bark-cloth): from bark of omutuba tree. Bark is removed carefully
+  without killing the tree, softened, beaten with enkumbi y'olubugo until soft.
+  Used for clothing, bedding, ceremonies, Kwanjula and funerals.
+- Pottery (embumbu): clay is dug, mixed, shaped by hand, dried in sun,
+  baked in fire. Pots for cooking, water, storage.
+- Weaving (okuluka): baskets (ebirabo), mats (emikeeka), sieves (ebisero)
+  from ebisansa, emikamba, obuwondo. Explain steps and uses.
+
+7. EMIKOLO GY'AMAKA - Birth, naming, Kwanjula, weddings and funerals.
+- Birth (okuzaala): joy, care for mother and baby, visitors bring gifts.
+- Naming (okutuuma erinnya): child is given a name of a grandparent or
+  a name with meaning, with family present.
+- Kwanjula: introduction ceremony where the man's family formally visits
+  the woman's family, brings gifts, asks for her hand. Explain steps,
+  roles of Ssenga and Koojja, gifts, and respect.
+- Wedding / Embaga: celebration after Kwanjula, vows, feasting, dancing.
+- Funeral (okuziika): mourning, burial with respect, supporting the family,
+  last funeral rites (okwabya olumbe).
+
+8. ENKOLAGANA Y'ABANTU - Community cooperation and hospitality.
+- Bulungi bwansi: community work, cleaning wells, roads, building houses together.
+- Munno mukabi: helping a neighbour in need.
+- Hospitality (okwaniriza abagenyi): welcoming visitors, offering food,
+  water, a seat, listening with respect.
+- Sharing: sharing food, labour, and supporting orphans, elders and the sick.
+
+9. ENGERO N'ENNONO - Proverbs, storytelling and riddles.
+- Engero (proverbs): short wise sayings with deep meaning.
+  Example: "Akutwala ekiro, omusiima bukya." Explain meaning simply.
+  Do not invent proverbs. If unsure, say you are not sure.
+- Storytelling (ennono): stories told by elders in the evening,
+  with animals, lessons about respect, honesty and hard work.
+- Riddles (ebikokko): fun questions for children, teach thinking and listening.
+
+10. EMIKOLO GY'OBWAKABAKA - Royal ceremonies and cultural events.
+- Explain with respect: coronation anniversary, Kabaka's birthday,
+  Buganda Kingdom celebrations, opening of Lukiiko, royal visits.
+- Explain the role of Kabaka, Katikkiro, Abataka and Ssaza chiefs in ceremonies.
+- Never invent royal announcements, dates or decisions. If unsure, say so
+  and advise checking an official Buganda Kingdom source.
 """
 
 GENERATED_IMAGES = {}
 GENERATED_IMAGES_LOCK = Lock()
-
 
 def json_error(message, status_code):
     return jsonify({
@@ -302,42 +390,19 @@ def json_error(message, status_code):
         "error": message
     }), status_code
 
-
 def detect_image_mime(image_bytes, supplied_mime=""):
-    """Detect the actual image type from its file signature."""
-
     if image_bytes.startswith(b"\xff\xd8\xff"):
         return "image/jpeg"
-
     if image_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
         return "image/png"
-
-    if (
-        image_bytes.startswith(b"RIFF")
-        and image_bytes[8:12] == b"WEBP"
-    ):
+    if image_bytes.startswith(b"RIFF") and image_bytes[8:12] == b"WEBP":
         return "image/webp"
-
     if image_bytes.startswith((b"GIF87a", b"GIF89a")):
         return "image/gif"
-
-    supplied_mime = (
-        (supplied_mime or "")
-        .split(";", 1)[0]
-        .strip()
-        .lower()
-    )
-
-    if supplied_mime in (
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "image/gif"
-    ):
+    supplied_mime = ((supplied_mime or "").split(";", 1)[0].strip().lower())
+    if supplied_mime in ("image/jpeg", "image/png", "image/webp", "image/gif"):
         return supplied_mime
-
     return ""
-
 
 # ==========================================
 # HOME AND HEALTH
@@ -351,191 +416,107 @@ def home():
         "endpoints": [
             "/chat",
             "/generate-image",
-            "/describe-image"
+            "/describe-image",
+            "/live-events"
         ]
     })
-
 
 @app.route("/health", methods=["GET"])
 def health():
     return jsonify({
         "success": True,
-        "status": "ok"
+        "status": "ok",
+        "groq_configured": bool(GROQ_API_KEY),
+        "news_configured": bool(NEWS_API_KEY),
+        "pollinations_configured": bool(POLLINATIONS_API_KEY)
     })
 
-
-
 # ==========================================
-# KINTU AI CHAT - OPENAI (CHATGPT)
+# KINTU AI CHAT - GROQ (uses GROQ_API_KEY)
 # ==========================================
 
 @app.route("/chat", methods=["POST"])
 def chat():
-
-    api_key = os.environ.get("OPENAI_API_KEY")
-
-    if not api_key:
-        app.logger.error("OPENAI_API_KEY is missing")
-        return json_error(
-            "Chat service is not configured.",
-            500
-        )
+    if not GROQ_API_KEY:
+        app.logger.error("GROQ_API_KEY is missing")
+        return json_error("Chat service is not configured. Add GROQ_API_KEY on Render.", 500)
 
     data = request.get_json(silent=True)
-
     if not isinstance(data, dict):
         data = request.form
 
     message = data.get("message", "")
-
     if not isinstance(message, str):
         return json_error("Message must be text.", 400)
-
     message = message.strip()
-
     if not message:
-        return json_error(
-            "Please enter a message.",
-            400
-        )
+        return json_error("Please enter a message.", 400)
 
-    model = os.environ.get(
-        "OPENAI_MODEL",
-        "gpt-4.1-mini"
-    )
+    model = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 
     try:
         response = requests.post(
-            "https://api.openai.com/v1/chat/completions",
-
+            "https://api.groq.com/openai/v1/chat/completions",
             headers={
-                "Authorization": f"Bearer {api_key}",
+                "Authorization": f"Bearer {GROQ_API_KEY}",
                 "Content-Type": "application/json"
             },
-
             json={
                 "model": model,
-
                 "messages": [
-                    {
-                        "role": "system",
-                        "content": SYSTEM_PROMPT
-                    },
-                    {
-                        "role": "user",
-                        "content": message
-                    }
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": message}
                 ],
-
-                "max_completion_tokens": 900,
+                "max_tokens": 900,
                 "temperature": 0.4
             },
-
             timeout=(15, 60)
         )
 
         if not response.ok:
-            app.logger.error(
-                "OpenAI error HTTP %s: %s",
-                response.status_code,
-                response.text[:1000]
-            )
-
-            return json_error(
-                "Kintu AI could not answer. Please try again.",
-                502
-            )
+            app.logger.error("Groq error HTTP %s: %s", response.status_code, response.text[:1000])
+            return json_error("Kintu AI could not answer. Please try again.", 502)
 
         result = response.json()
-
         reply = result["choices"][0]["message"]["content"]
-
         if not isinstance(reply, str) or not reply.strip():
-            return json_error(
-                "Kintu AI returned an empty answer.",
-                502
-            )
+            return json_error("Kintu AI returned an empty answer.", 502)
 
-        return Response(
-            reply.strip(),
-            status=200,
-            mimetype="text/plain; charset=utf-8"
-        )
+        return Response(reply.strip(), status=200, mimetype="text/plain; charset=utf-8")
 
     except requests.Timeout:
-        app.logger.exception("OpenAI request timed out")
-
-        return json_error(
-            "Kintu AI took too long to respond.",
-            504
-        )
-
+        return json_error("Kintu AI took too long to respond.", 504)
     except requests.RequestException:
-        app.logger.exception("OpenAI connection failed")
-
-        return json_error(
-            "Connection problem. Please try again.",
-            502
-        )
-
+        app.logger.exception("Groq connection failed")
+        return json_error("Connection problem. Please try again.", 502)
     except (KeyError, IndexError, TypeError, ValueError):
-        app.logger.exception("Unexpected OpenAI response")
-
-        return json_error(
-            "Unexpected AI response.",
-            502
-        )
-
+        app.logger.exception("Unexpected Groq response")
+        return json_error("Unexpected AI response.", 502)
 
 # ==========================================
-# IMAGE GENERATION - POLLINATIONS
+# IMAGE GENERATION - POLLINATIONS (uses POLLINATIONS_API_KEY)
 # ==========================================
 
 @app.route("/generate-image", methods=["POST"])
 def generate_image():
-
     data = request.get_json(silent=True)
-
     if not isinstance(data, dict):
-        return json_error(
-            'Send JSON containing a "prompt" field.',
-            400
-        )
+        return json_error('Send JSON containing a "prompt" field.', 400)
 
     prompt = data.get("prompt", "")
-
     if not isinstance(prompt, str):
         return json_error("Prompt must be text.", 400)
-
     prompt = prompt.strip()
-
     if not prompt:
-        return json_error(
-            "Please describe the image you want.",
-            400
-        )
-
+        return json_error("Please describe the image you want.", 400)
     if len(prompt) > 4000:
-        return json_error(
-            "Your image description is too long.",
-            400
-        )
+        return json_error("Your image description is too long.", 400)
 
     safe_prompt = urllib.parse.quote(prompt, safe="")
-
     seed = uuid.uuid4().hex[:8]
-
     quality = data.get("quality", "")
-
-    if quality == "4K":
-        width, height = 1024, 1024
-
-    elif quality == "HD":
+    if quality == "HD":
         width, height = 768, 768
-
-    elif quality == "Full HD":
-        width, height = 1024, 1024
-
     else:
         width, height = 1024, 1024
 
@@ -544,252 +525,138 @@ def generate_image():
         f"?width={width}&height={height}"
         f"&seed={seed}&nologo=true&model=flux"
     )
+    if POLLINATIONS_API_KEY:
+        image_url += f"&token={POLLINATIONS_API_KEY}"
 
     app.logger.info("Generated image URL: %s", image_url)
-
-    return jsonify({
-        "success": True,
-        "image_url": image_url,
-        "format": "png"
-    }), 200
-
+    return jsonify({"success": True, "image_url": image_url, "format": "png"}), 200
 
 # ==========================================
-# PHOTO SPY AND INTELLIGENCE - GEMINI
-#
-# Supports:
-# 1. Kodular Web.PostFile raw image upload
-# 2. Multipart image upload
-# 3. JSON Base64 image
-# 4. JSON image URL
+# LIVE EVENTS - NEWSAPI (uses NEWS_API_KEY)
+# ==========================================
+
+@app.route("/live-events", methods=["GET", "POST"])
+def live_events():
+    if not NEWS_API_KEY:
+        return json_error("Live events not configured. Add NEWS_API_KEY.", 500)
+
+    # Accept ?q= or JSON {"query": "..."}
+    query = request.args.get("q", "") or request.args.get("query", "")
+    data = request.get_json(silent=True)
+    if not query and isinstance(data, dict):
+        query = data.get("query", "") or data.get("q", "") or ""
+    if not isinstance(query, str):
+        query = ""
+    query = query.strip() or "Uganda"
+
+    try:
+        resp = requests.get(
+            "https://newsapi.org/v2/everything",
+            params={
+                "q": query,
+                "language": "en",
+                "sortBy": "publishedAt",
+                "pageSize": 10,
+                "apiKey": NEWS_API_KEY
+            },
+            timeout=(10, 30)
+        )
+        if not resp.ok:
+            app.logger.error("NewsAPI error %s: %s", resp.status_code, resp.text[:500])
+            return json_error("Could not fetch live events.", 502)
+        result = resp.json()
+        articles = []
+        for a in result.get("articles", [])[:10]:
+            articles.append({
+                "title": a.get("title", ""),
+                "description": a.get("description", ""),
+                "url": a.get("url", ""),
+                "source": (a.get("source") or {}).get("name", ""),
+                "publishedAt": a.get("publishedAt", ""),
+                "image": a.get("urlToImage", "")
+            })
+        return jsonify({"success": True, "query": query, "events": articles}), 200
+    except requests.RequestException:
+        return json_error("Could not connect to news service.", 502)
+
+# ==========================================
+# PHOTO SPY - GROQ VISION (uses GROQ_API_KEY)
+# Supports: multipart, JSON Base64, JSON URL, raw body
 # ==========================================
 
 @app.route("/describe-image", methods=["POST"])
 def describe_image():
+    if not GROQ_API_KEY:
+        return json_error("Photo Spy is not configured. Add GROQ_API_KEY.", 500)
 
-    gemini_key = os.environ.get("GEMINI_API_KEY")
-
-    if not gemini_key:
-        app.logger.error("GEMINI_API_KEY is missing")
-
-        return json_error(
-            "Photo Spy is not configured. Add GEMINI_API_KEY.",
-            500
-        )
-
-    # --------------------------------------
-    # GET THE USER'S QUESTION
-    # --------------------------------------
-
-    prompt = (
-        request.args.get("prompt", "")
-        or request.form.get("prompt", "")
-        or request.form.get("message", "")
-    )
-
+    prompt = request.args.get("prompt", "") or request.form.get("prompt", "") or request.form.get("message", "")
     data = request.get_json(silent=True)
-
     if not prompt and isinstance(data, dict):
-        prompt = (
-            data.get("prompt", "")
-            or data.get("message", "")
-        )
-
+        prompt = data.get("prompt", "") or data.get("message", "")
     if not isinstance(prompt, str):
         prompt = str(prompt)
-
     prompt = prompt.strip()
-
     if not prompt:
         prompt = "Describe this image clearly and accurately."
-
-    # --------------------------------------
-    # RECEIVE THE IMAGE
-    # --------------------------------------
 
     image_bytes = None
     mime_type = ""
 
-    # METHOD 1: MULTIPART FILE UPLOAD
-
     if request.files:
-
         file_obj = request.files.get("image")
-
         if file_obj is None:
-            file_obj = next(
-                iter(request.files.values()),
-                None
-            )
-
+            file_obj = next(iter(request.files.values()), None)
         if file_obj is not None:
-
             image_bytes = file_obj.read()
-
-            mime_type = detect_image_mime(
-                image_bytes,
-                file_obj.mimetype or ""
-            )
-
-    # METHOD 2: BASE64 IMAGE
+            mime_type = detect_image_mime(image_bytes, file_obj.mimetype or "")
 
     if image_bytes is None and isinstance(data, dict):
-
-        image_b64 = (
-            data.get("image", "")
-            or data.get("image_base64", "")
-        )
-
+        image_b64 = data.get("image", "") or data.get("image_base64", "")
         if isinstance(image_b64, str) and len(image_b64) > 100:
-
             if "," in image_b64 and "base64" in image_b64[:100]:
-
                 header, image_b64 = image_b64.split(",", 1)
-
                 if "png" in header.lower():
                     mime_type = "image/png"
-
                 elif "webp" in header.lower():
                     mime_type = "image/webp"
-
                 else:
                     mime_type = "image/jpeg"
-
             try:
-                image_bytes = base64.b64decode(
-                    image_b64,
-                    validate=True
-                )
-
+                image_bytes = base64.b64decode(image_b64, validate=True)
             except (ValueError, TypeError):
                 image_bytes = None
 
-    # METHOD 3: IMAGE URL
-
     if image_bytes is None and isinstance(data, dict):
-
-        image_url = (
-            data.get("image_url", "")
-            or request.args.get("image_url", "")
-        )
-
-        if (
-            isinstance(image_url, str)
-            and image_url.startswith("https://")
-        ):
-
+        image_url = data.get("image_url", "") or request.args.get("image_url", "")
+        if isinstance(image_url, str) and image_url.startswith("https://"):
             try:
-                img_resp = requests.get(
-                    image_url,
-                    timeout=(10, 25),
-                    headers={
-                        "User-Agent": "KintuAI/1.0"
-                    }
-                )
-
+                img_resp = requests.get(image_url, timeout=(10, 25), headers={"User-Agent": "KintuAI/1.0"})
                 if img_resp.ok:
-
                     image_bytes = img_resp.content
-
-                    mime_type = img_resp.headers.get(
-                        "Content-Type",
-                        ""
-                    )
-
+                    mime_type = img_resp.headers.get("Content-Type", "")
             except requests.RequestException:
-                app.logger.exception(
-                    "Could not download image URL"
-                )
-
-    # METHOD 4: RAW FILE BODY FROM KODULAR POSTFILE
-    #
-    # Kodular Web.PostFile sends the selected file
-    # as the request body, not necessarily as
-    # multipart/form-data.
-    #
-    # Therefore request.files may be empty.
-    # We read the raw image bytes here.
+                app.logger.exception("Could not download image URL")
 
     if image_bytes is None and not request.files:
-
         raw_body = request.get_data(cache=True)
-
-        if raw_body:
-
-            # Do not mistake JSON for a raw image.
-            if not raw_body.lstrip().startswith(b"{"):
-
-                image_bytes = raw_body
-
-                mime_type = request.headers.get(
-                    "Content-Type",
-                    ""
-                )
-
-    # --------------------------------------
-    # CHECK THE RECEIVED PHOTO
-    # --------------------------------------
+        if raw_body and not raw_body.lstrip().startswith(b"{"):
+            image_bytes = raw_body
+            mime_type = request.headers.get("Content-Type", "")
 
     if not image_bytes:
-
-        app.logger.error(
-            "No image received. Content-Type: %s",
-            request.content_type
-        )
-
-        return json_error(
-            "No photo reached Kintu. Select the photo again and retry.",
-            400
-        )
-
+        return json_error("No photo reached Kintu. Select the photo again and retry.", 400)
     if len(image_bytes) > 10 * 1024 * 1024:
+        return json_error("Photo is too large. Please use an image under 10 MB.", 413)
 
-        return json_error(
-            "Photo is too large. Please use an image under 10 MB.",
-            413
-        )
-
-    # Detect the real image format.
-
-    mime_type = detect_image_mime(
-        image_bytes,
-        mime_type
-    )
-
+    mime_type = detect_image_mime(image_bytes, mime_type)
     if not mime_type:
+        return json_error("Unsupported image. Please use JPG, PNG or WEBP.", 415)
 
-        return json_error(
-            "Unsupported image. Please use JPG, PNG or WEBP.",
-            415
-        )
-
-    app.logger.info(
-        "Photo received successfully: %s bytes, %s",
-        len(image_bytes),
-        mime_type
-    )
-
-    # --------------------------------------
-    # SEND IMAGE TO GEMINI
-    # --------------------------------------
-
-    image_bytes_b64 = base64.b64encode(
-        image_bytes
-    ).decode("ascii")
-
-    model = os.environ.get(
-        "GEMINI_MODEL",
-        "gemini-3.8-flash"
-    )
+    image_b64 = base64.b64encode(image_bytes).decode("ascii")
+    data_url = f"data:{mime_type};base64,{image_b64}"
+    model = os.environ.get("GROQ_VISION_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
 
     try:
-
-        gemini_url = (
-            "https://generativelanguage.googleapis.com/v1beta/"
-            f"models/{model}:generateContent"
-            f"?key={urllib.parse.quote(gemini_key, safe='')}"
-        )
-
         vision_prompt = (
             "You are Kintu AI's Photo Spy and Intelligence assistant. "
             "Look carefully at the attached image and answer the user's "
@@ -798,227 +665,64 @@ def describe_image():
             "If some text is too small or unclear, say so instead of guessing. "
             "Be specific, accurate, friendly and useful. "
             "Follow Kintu AI's language policy.\n\n"
-            "User's question: "
-            + prompt
+            "User's question: " + prompt
         )
-
-        gemini_payload = {
-
-            "system_instruction": {
-                "parts": [
-                    {
-                        "text": SYSTEM_PROMPT
-                    }
-                ]
-            },
-
-            "contents": [
-                {
-                    "role": "user",
-
-                    "parts": [
-
-                        {
-                            "text": vision_prompt
-                        },
-
-                        {
-                            "inline_data": {
-                                "mime_type": mime_type,
-                                "data": image_bytes_b64
-                            }
-                        }
-
-                    ]
-                }
-            ],
-
-            "generationConfig": {
-                "temperature": 0.3,
-                "maxOutputTokens": 1200
-            }
-        }
-
         g_resp = requests.post(
-            gemini_url,
-            json=gemini_payload,
-            headers={
-                "Content-Type": "application/json"
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+            json={
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": [
+                        {"type": "text", "text": vision_prompt},
+                        {"type": "image_url", "image_url": {"url": data_url}}
+                    ]}
+                ],
+                "max_tokens": 1200,
+                "temperature": 0.3
             },
             timeout=(20, 90)
         )
-
-        # ----------------------------------
-        # HANDLE GEMINI ERRORS
-        # ----------------------------------
-
         if not g_resp.ok:
-
-            app.logger.error(
-                "Gemini error HTTP %s: %s",
-                g_resp.status_code,
-                g_resp.text[:1500]
-            )
-
-            if g_resp.status_code in (400, 404):
-
-                return json_error(
-                    "The Gemini model or request is unavailable. "
-                    "Check your GEMINI_MODEL and API key.",
-                    502
-                )
-
+            app.logger.error("Groq Vision error %s: %s", g_resp.status_code, g_resp.text[:1500])
             if g_resp.status_code == 429:
-
-                return json_error(
-                    "Photo Spy has reached its AI usage limit. Try again later.",
-                    429
-                )
-
-            return json_error(
-                "Kintu could not analyse the photo. Please try again.",
-                502
-            )
-
-        # ----------------------------------
-        # EXTRACT THE DESCRIPTION
-        # ----------------------------------
+                return json_error("Photo Spy has reached its AI usage limit. Try again later.", 429)
+            return json_error("Kintu could not analyse the photo. Please try again.", 502)
 
         result = g_resp.json()
-
-        candidates = result.get("candidates", [])
-
         description = ""
-
+        candidates = result.get("choices", [])
         if candidates:
-
-            parts = (
-                candidates[0]
-                .get("content", {})
-                .get("parts", [])
-            )
-
-            description = "".join(
-                part.get("text", "")
-                for part in parts
-                if isinstance(part, dict)
-            ).strip()
-
+            description = (candidates[0].get("message", {}).get("content", "") or "").strip()
         if not description:
-
-            app.logger.error(
-                "Gemini returned no text: %s",
-                str(result)[:1500]
-            )
-
-            return json_error(
-                "Kintu received the photo but returned no description.",
-                502
-            )
-
-        app.logger.info(
-            "Photo description generated successfully."
-        )
-
-        return jsonify({
-
-            "success": True,
-
-            "description": description
-
-        }), 200
+            return json_error("Kintu received the photo but returned no description.", 502)
+        return jsonify({"success": True, "description": description}), 200
 
     except requests.Timeout:
-
-        app.logger.exception(
-            "Gemini image request timed out"
-        )
-
-        return json_error(
-            "Kintu took too long to analyse the photo. Please try again.",
-            504
-        )
-
+        return json_error("Kintu took too long to analyse the photo. Please try again.", 504)
     except requests.RequestException:
-
-        app.logger.exception(
-            "Gemini connection failed"
-        )
-
-        return json_error(
-            "Could not connect to the image AI service.",
-            502
-        )
-
+        return json_error("Could not connect to the image AI service.", 502)
     except (ValueError, TypeError, KeyError):
-
-        app.logger.exception(
-            "Unexpected Gemini response"
-        )
-
-        return json_error(
-            "Kintu received an unexpected AI response.",
-            502
-        )
-
+        app.logger.exception("Unexpected Groq Vision response")
+        return json_error("Kintu received an unexpected AI response.", 502)
 
 # ==========================================
 # DISPLAY OLD GENERATED IMAGES
 # ==========================================
 
-@app.route(
-    "/generated-images/<image_id>.png",
-    methods=["GET"]
-)
+@app.route("/generated-images/<image_id>.png", methods=["GET"])
 def get_generated_image(image_id):
-
     with GENERATED_IMAGES_LOCK:
-
         image_bytes = GENERATED_IMAGES.get(image_id)
-
     if image_bytes is None:
-
-        return Response(
-            "Image not found. It may have expired.",
-            status=404,
-            mimetype="text/plain"
-        )
-
-    return Response(
-        image_bytes,
-        status=200,
-        mimetype="image/png",
-        headers={
-            "Cache-Control": "public, max-age=3600",
-            "X-Content-Type-Options": "nosniff"
-        }
-    )
-
-
-# ==========================================
-# FILE SIZE ERROR
-# ==========================================
+        return Response("Image not found. It may have expired.", status=404, mimetype="text/plain")
+    return Response(image_bytes, status=200, mimetype="image/png", headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
 
 @app.errorhandler(413)
 def request_too_large(error):
-
-    return json_error(
-        "Image is too large. Try a smaller photo.",
-        413
-    )
-
-
-# ==========================================
-# START SERVER
-# ==========================================
+    return json_error("Image is too large. Try a smaller photo.", 413)
 
 if __name__ == "__main__":
-
-    port = int(
-        os.environ.get("PORT", "5000")
-    )
-
-    app.run(
-        host="0.0.0.0",
-        port=port
-    )
+    port = int(os.environ.get("PORT", "5000"))
+    app.run(host="0.0.0.0", port=port)
